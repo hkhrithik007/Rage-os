@@ -168,6 +168,10 @@ void library_set_artist_albums_by_year(bool on);
 bool library_join_albums(void);
 void library_set_join_albums(bool on);
 
+// Off by default. Groups by album title and year across folders.
+bool library_merge_albums_by_name(void);
+void library_set_merge_albums_by_name(bool on);
+
 // Files the index again under the settings above, on the scan thread, without
 // reading the card: the artist and genre lists and the album keys are worked
 // out anew from the tags already indexed. The listener hears REORGANIZING
@@ -350,6 +354,7 @@ typedef enum {
 							   // filed the way a record shop files it. All
 							   // tracks: by the track's artist, then record
 							   // by name, then disc order
+	LIBRARY_ORDER_ARTIST_DESC, // descending artist groups, album titles still A-Z
 } library_order_t;
 int library_for_each_ordered(library_list_t kind, library_filter_t filter, const char *value, library_order_t order, library_row_cb cb, void *user);
 
@@ -638,12 +643,29 @@ bool library_index_stale(const library_index_t *ix);
 // then the list simply has no strip.
 bool library_index_buckets(const library_index_t *ix, int counts[LIBRARY_INDEX_BUCKETS]);
 
+// First logical row for each letter in this handle's actual order; -1 if absent.
+// Artist-sorted album lists use artist initials rather than album initials.
+bool library_index_bucket_rows(const library_index_t *ix, int rows[LIBRARY_INDEX_BUCKETS]);
+
 // Reads `count` rows from `offset`, in the handle's order, one callback each.
 // Returns how many were delivered: fewer than asked means the end of the list,
 // and zero on a stale handle. Unlike library_for_each(), an album row comes
 // with a `path` (a track to take the cover from) and an `artist` (the album's).
 int library_index_window(const library_index_t *ix, int offset, int count, library_row_cb cb, void *user);
 
+// Like library_index_window(), with the stored count for Most Played rows.
+// Other lists and missing rows report zero plays.
+typedef bool (*library_play_count_row_cb)(const char *name, const char *path, const char *artist,
+										  long long plays, void *user);
+int library_index_window_with_plays(const library_index_t *ix, int offset, int count,
+									library_play_count_row_cb cb, void *user);
+
+typedef bool (*library_track_details_row_cb)(const char *name, const char *path, const char *artist,
+										   long long plays, bool favourite, void *user);
+int library_index_window_with_details(const library_index_t *ix, int offset, int count,
+									 library_track_details_row_cb cb, void *user);
+void library_track_stats(const char *path, long long *plays, bool *favourite);
+unsigned library_track_stats_revision(void);
 // A second handle over the same rows, without asking the database for the
 // sort again: the row ids are simply copied. What the playback queue is given
 // when a list is started, so the queue does not have to be a second copy of the

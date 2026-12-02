@@ -35,6 +35,7 @@ typedef struct {
 	// which is how the host (SDL) build stays safe -- e.g. it must never write
 	// "mem" to the developer's own /sys/power/state.
 	const char *brightness_path;	 // e.g. /sys/class/backlight/backlight_pwm0/brightness
+	const char *backlight_power_path; // optional independent backlight switch
 	const char *max_brightness_path; // e.g. /sys/class/backlight/backlight_pwm0/max_brightness
 	const char *blank_path;			 // e.g. /sys/class/graphics/fb0/blank (screen on/off: 0=on, 1=off)
 	const char *power_state_path;	 // e.g. /sys/power/state ("mem" = suspend to RAM); NULL = never
@@ -64,6 +65,10 @@ void power_init(const power_config_t *cfg, lv_display_t *disp);
 void display_wake_begin(lv_display_t *disp);
 void display_wake_end(lv_display_t *disp);
 
+// Synchronize steady drawing with scan-out where the driver supports it.
+// Disable before the panel is blanked and restore after wake finishes.
+void display_set_scanout_sync(bool enabled);
+
 // Screen rotation: turns the picture (and the touch panel with it) through
 // 180 degrees. Also implemented by main.c, for the same reason -- only the
 // display owner knows how the framebuffer is being fed. LVGL 9.1 has no
@@ -73,6 +78,10 @@ void display_wake_end(lv_display_t *disp);
 bool display_rotation_supported(void);
 bool display_get_rotated(void);
 void display_set_rotated(bool rotated);
+
+// Pace page flips for the visualisers and optionally quarter-turn the panel.
+// Call on the UI thread.
+bool display_set_presentation(bool paced, bool landscape);
 
 // A copy of what is on screen right now, in RGB565, for screenshots. Lives in
 // main.c for the same reason as the three above: only the framebuffer owner

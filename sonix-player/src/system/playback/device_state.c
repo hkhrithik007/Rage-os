@@ -263,7 +263,7 @@ void device_state_remember_flush(void) {
 	remember.have = true;
 }
 
-void device_state_get(device_state_t *out) {
+void device_state_get_playback(device_state_t *out) {
 	if (!out)
 		return;
 
@@ -334,7 +334,13 @@ void device_state_get(device_state_t *out) {
 
 		out->metadata = current_metadata;
 	}
+}
 
+void device_state_get(device_state_t *out) {
+	if (!out) {
+		return;
+	}
+	device_state_get_playback(out);
 	char *battery = read_battery_percent();
 	strncpy(out->battery_percent, battery ? battery : "!!", sizeof(out->battery_percent) - 1);
 	out->battery_percent[sizeof(out->battery_percent) - 1] = '\0';
@@ -1400,8 +1406,12 @@ static bool play_folder_beside(const char *file, bool forward) {
 	}
 	*slash = '\0';
 
+	playback_mode_t m = playlist_get_mode();
+	bool shuffled = (m == PLAYBACK_MODE_SHUFFLE || m == PLAYBACK_MODE_SHUFFLE_REPEAT);
 	char wanted[512];
-	bool have = forward ? playlist_next_folder(root, folder, wanted, sizeof(wanted)) : playlist_prev_folder(root, folder, wanted, sizeof(wanted));
+	bool have = shuffled ? playlist_random_folder(root, folder, wanted, sizeof(wanted))
+						 : (forward ? playlist_next_folder(root, folder, wanted, sizeof(wanted))
+									: playlist_prev_folder(root, folder, wanted, sizeof(wanted)));
 	if (!have) {
 		return false;
 	}
@@ -1410,7 +1420,7 @@ static bool play_folder_beside(const char *file, bool forward) {
 	// folder after this one can be followed by the one after that.
 	playlist_load_folder(wanted, NULL);
 
-	if (!forward) {
+	if (!forward && !shuffled) {
 		int count = playlist_count();
 		if (count > 0) {
 			playlist_set_current(count - 1);

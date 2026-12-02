@@ -1441,6 +1441,7 @@ static lv_obj_t *split_genres_switch, *split_genres_pills;
 static lv_obj_t *unsplit_row;
 static lv_obj_t *split_album_artists_row, *split_album_artists_switch;
 static lv_obj_t *join_albums_switch;
+static lv_obj_t *merge_albums_switch;
 
 typedef struct {
 	const char *text;
@@ -1489,6 +1490,7 @@ static void organize_refresh(void) {
 		settingsrow_pill_active(split_genre_pill[i], (g & SPLIT_GENRE_PILLS[i].bit) != 0);
 	}
 	lv_obj_set_state(join_albums_switch, LV_STATE_CHECKED, library_join_albums());
+	lv_obj_set_state(merge_albums_switch, LV_STATE_CHECKED, library_merge_albums_by_name());
 }
 
 static void split_artists_cb(lv_event_t *e) {
@@ -1531,6 +1533,11 @@ static void genre_pill_cb(lv_event_t *e) {
 
 static void join_albums_cb(lv_event_t *e) {
 	library_set_join_albums(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
+	organize_touched();
+}
+
+static void merge_albums_cb(lv_event_t *e) {
+	library_set_merge_albums_by_name(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
 	organize_touched();
 }
 
@@ -1597,6 +1604,8 @@ static void build_scan_page(gui_config_t *cfg) {
 
 	settingsrow_toggle(container, "musicsettings_join_albums", &join_albums_switch, join_albums_cb);
 	option_note(container, "musicsettings_join_albums_note");
+	settingsrow_toggle(container, "musicsettings_merge_albums_by_name", &merge_albums_switch, merge_albums_cb);
+	option_note(container, "musicsettings_merge_albums_by_name_note");
 
 	organize_refresh();
 	lv_obj_add_event_cb(scan_screen, scan_page_loading_cb, LV_EVENT_SCREEN_LOAD_START, NULL);
@@ -2033,7 +2042,7 @@ static void bit_perfect_paint(void) {
 	lv_obj_t *rows[] = {eq_row, peq_row, mseb_row, soundfield_row, crossfeed_row, balance_row, fade_card, rg_card};
 	for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {
 		if (rows[i]) {
-			lv_obj_set_state(rows[i], LV_STATE_DISABLED, on);
+			lv_obj_set_clickable(rows[i], !on);
 			lv_obj_set_style_opa(rows[i], on ? LV_OPA_40 : LV_OPA_COVER, 0);
 		}
 	}

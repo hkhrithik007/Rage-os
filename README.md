@@ -1,68 +1,18 @@
-<div align="center">
+﻿# Sonix Player
 
-<h1>Rage-os</h1>
+ (THIS IS THE SUCCESSOR TO M4ttia's SONIX REPO)
 
-<p><strong>A community-inspired music player firmware for the HiBy R1.</strong></p>
+A replacement player for the **HiBy R3 Pro II** and the **HiBy R1**, written on
+LVGL.
 
-<p>Built on Sonix Player, with a refreshed interface, playful playback modes, and ListenBrainz scrobbling.</p>
-
-<p>
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#what-rage-os-adds-compared-with-sonix-os">Rage-os vs Sonix OS</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#building-for-the-device">Build</a>
-</p>
-
-</div>
-
-> Rage-os is a community project based on Sonix Player. The current GitHub
-> Actions firmware package targets the HiBy R1.
-
-## Screenshots
-
-<table align="center">
-  <tr>
-    <td align="center"><strong>Rage-os</strong><br><img src="https://github.com/user-attachments/assets/ba7cb512-4588-4717-887f-ab0879b26e3f" alt="Rage-os screen" width="220"></td>
-    <td align="center"><strong>Home screen</strong><br><img src="https://github.com/user-attachments/assets/1e890a8c-d9ab-4dbc-9448-26c957415416" alt="Rage-os home screen" width="220"></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>Now Playing</strong><br><img src="https://github.com/user-attachments/assets/65606725-b21c-4450-b084-dd2bd830d5ef" alt="Rage-os Now Playing screen" width="220"></td>
-    <td align="center"><strong>Visualiser</strong><br><img src="https://github.com/user-attachments/assets/a618eb7b-5283-4ac1-a51b-63a468cdde3f" alt="Rage-os visualiser" width="220"></td>
-  </tr>
-  <tr>
-    <td align="center"><strong>Listenbrainz</strong><br><img src="https://github.com/user-attachments/assets/8c4d5dae-e219-4a68-bc29-d802796da142" alt="Rage-os iPod mode" width="220"></td>
-    <td align="center"><strong>Album layout</strong><br><img src="https://github.com/user-attachments/assets/dfa8ae34-be31-436b-af8a-3e65fe562779" alt="Rage-os iPod mode alternate view" width="220"></td>
-  </tr>
-</table>
-
----
-
-## What Rage-os adds compared with Sonix OS
-
-These are the interface changes and features added on top of the Sonix Player
-base:
-
-| Area | Rage-os additions |
-|---|---|
-| **Interface** | Refreshed dark music-player UI, album-art accents, softened cards, and an animated mini-player that hides at the bottom of a page and in iPod mode. UI and interaction ideas are inspired by [sonix-player-rekkod-mod](https://github.com/Rekkod-Tree/sonix-player-rekkod-mod). |
-| **Touch gestures** | Swipe from the left edge to go back; swipe a track right to play it next or left to toggle favourites; tap or swipe up on the mini-player to open Now Playing; swipe it sideways to change tracks; drag it to preview-seek; pull down from the top bar for quick settings. |
-| **Now Playing** | Tap the artist name to open that artist’s album list. |
-| **Visualiser** | Classic iTunes-style visualiser, inspired by [sonix-visualiser](https://github.com/josephmalam/sonix-visualiser). |
-| **iPod mode** | An iPod-inspired playback mode accessible from the Now Playing menu. The mini-player is hidden while this mode is open. |
-| **Listening history** | Most Played rows show each track’s play count. |
-| **Audio** | Bit Perfect playback control is available in Music settings. |
-| **Scrobbling** | ListenBrainz support with a persistent offline queue that retries listens when the player reconnects. Add your own ListenBrainz token in the player settings. |
-| **Firmware builds** | GitHub Actions builds the R1 firmware and publishes it to the Rage-os release. |
-
-**Still in progress:** the requested two-column album artwork grid is not yet
-implemented in this branch.
+Everything it can do is in **[FEATURES.md](FEATURES.md)**.
 
 ## Install
 
-1. Download **`r1.upt`** from the
-   **[latest Rage-os release](https://github.com/hkhrithik007/Rage-os/releases/latest)**.
-   Rage-os releases currently target the HiBy R1; do not flash this image on
-   another player.
+1. Download the firmware for your player from the
+   **[latest release](https://github.com/Jepl4r/sonix-player/releases/latest)**:
+   `r3proii.upt` for the R3 Pro II, `r1.upt` for the R1. **Never the other
+   one**: the update does not check which player it is given.
 2. Charge the player **above 30%**.
 3. Copy the `.upt` file to the **root of the microSD card** and put the card
    in the player.
@@ -74,8 +24,9 @@ implemented in this branch.
 5. Let it flash: it says "Upgrading...", then "Succeeded", and reboots by
    itself.
 
-To install a later Rage-os version, download its `r1.upt` from the latest
-release and repeat the SD-card update steps above.
+Once Sonix Player is installed, later versions can be installed straight from
+the player: Settings > System > Update firmware > Via internet downloads the
+right file from the latest release by itself.
 
 > **Going back to the stock firmware:** flash the original firmware from
 > HiBy's website the same way.
@@ -84,8 +35,7 @@ release and repeat the SD-card update steps above.
 
 ## Supported players
 
-The Sonix Player base supports both models. Rage-os GitHub Actions currently
-publishes firmware for the HiBy R1. The player reads its model from
+One binary runs on both. It reads which player it is on from
 `system-info.json` at startup, and the firmware packer writes a different one
 into each image.
 
@@ -111,6 +61,30 @@ There are two builds from one tree:
 |---|---|---|
 | **host** | `sonix_player_host` | your PC, in an SDL window |
 | **target** | `sonix_player` | the device |
+
+---
+
+## Rage OS interface
+
+The `Rage-os` branch uses a Spotify-inspired dark palette, green playback
+controls, a shortcut-based home screen, and a compact player with album art.
+The accent remains adjustable in Appearance settings. When cover accents are
+enabled, album art also tints a subtle home-screen gradient and the mini-player
+outline and progress bar. Cards use softer corners, and the mini-player fades
+and lifts into view when playback starts.
+
+| Gesture | Action |
+|---|---|
+| Swipe right from the left edge | Go back |
+| Swipe right on a track row | Add it to play next |
+| Swipe left on a track row | Add or remove it from favourites |
+| Tap the mini-player | Open Now Playing |
+| Swipe up on the mini-player | Open Now Playing |
+| Swipe left or right on the mini-player | Next or previous track |
+| Hold and drag horizontally on the mini-player | Preview and seek within the track |
+| Pull down from the top bar | Open quick settings |
+
+The other playback controls and existing queue reordering remain available.
 
 ---
 
@@ -260,7 +234,7 @@ Steps 1 to 3 happen once. Later builds go straight to step 4.
 
 ### Build with GitHub Actions
 
-Pushing to `main` or `Rage-os`, or manually starting **Build Rage-os Release Firmware**
+Pushing to `Rage-os` or manually starting **Build Rage-os Release Firmware**
 from the Actions tab builds and packages the R1 firmware. Each successful run
 updates the **Rage-os Release** GitHub release and uploads a run artifact named
 `rage-os-r1-<run number>` containing `r1.upt` and build information.
