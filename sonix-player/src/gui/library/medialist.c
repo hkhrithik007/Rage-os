@@ -1896,6 +1896,7 @@ static void grid_ensure_tiles(panel_t *p) {
 
 		t->img = lv_image_create(t->art);
 		lv_obj_set_size(t->img, size, size);
+		lv_image_set_antialias(t->img, false);
 		lv_obj_center(t->img);
 		lv_obj_set_hidden(t->img, true);
 
@@ -2059,6 +2060,10 @@ static void thumb_timer_cb(lv_timer_t *timer) {
 	lv_obj_t *active = lv_screen_active();
 	for (size_t i = 0; i < sizeof(panels) / sizeof(panels[0]); i++) {
 		if (active == panels[i]->screen) {
+			if (panels[i]->list && lv_obj_is_scrolling(panels[i]->list)) {
+				lv_timer_resume(timer);
+				return;
+			}
 			window_update(panels[i]);
 			return;
 		}
@@ -3221,8 +3226,18 @@ static void reorder_stop(panel_t *p) {
 }
 
 static void screen_unloaded_cb(lv_event_t *e) {
-	reorder_stop(lv_event_get_user_data(e));
-	selection_stop(lv_event_get_user_data(e));
+	panel_t *p = lv_event_get_user_data(e);
+	reorder_stop(p);
+	selection_stop(p);
+	if (p && p->grid && p->grid_tiles) {
+		for (int i = 0; i < ALBUM_GRID_POOL; i++) {
+			grid_drop_tile(p, &p->grid_tiles[i]);
+			p->grid_tiles[i].index = -2;
+			if (p->grid_tiles[i].label) {
+				lv_label_set_text(p->grid_tiles[i].label, "");
+			}
+		}
+	}
 }
 
 // Set while a list is reopened under a new ordering: it comes back at the top,
@@ -3848,6 +3863,13 @@ static void screen_loaded_cb(lv_event_t *e) {
 	}
 }
 
+static void screen_load_start_cb(lv_event_t *e) {
+	panel_t *p = lv_event_get_user_data(e);
+	if (p && p->grid) {
+		window_update(p);
+	}
+}
+
 // Leaving: the album page gives the interface back the playing track's hue as
 // it starts to slide away, so the page underneath comes in in its own colours.
 static void screen_unload_start_cb(lv_event_t *e) {
@@ -3865,6 +3887,7 @@ static void build_panel(panel_t *p, gui_config_t *cfg, bool is_tracks) {
 	p->window_first = -1;
 
 	lv_obj_add_style(p->screen, &theme_style_screen, 0);
+	lv_obj_add_event_cb(p->screen, screen_load_start_cb, LV_EVENT_SCREEN_LOAD_START, p);
 	lv_obj_add_event_cb(p->screen, screen_loaded_cb, LV_EVENT_SCREEN_LOADED, p);
 	lv_obj_add_event_cb(p->screen, screen_unload_start_cb, LV_EVENT_SCREEN_UNLOAD_START, p);
 	p->title_label = settingsrow_title(p->screen, cfg, "");
