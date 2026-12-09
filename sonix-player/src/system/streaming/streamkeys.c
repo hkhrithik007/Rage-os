@@ -302,7 +302,6 @@ const char *streamkeys_tidal_client_secret(void) { return or_null(tidal_client_s
 
 const char *streamkeys_podcast_key(void) { return or_null(podcast_key); }
 const char *streamkeys_podcast_secret(void) { return or_null(podcast_secret); }
-
 const char *streamkeys_listenbrainz_key(void) { return or_null(listenbrainz_key); }
 
 const char *streamkeys_yandex_client_id(void) { return or_null(yandex_client_id); }

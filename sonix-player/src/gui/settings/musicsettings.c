@@ -8,6 +8,7 @@
 #include "lvgl/lvgl.h"
 
 #include "src/gui/audio/eqsettings.h"
+#include "src/gui/library/music.h"
 #include "src/gui/audio/msebsettings.h"
 #include "src/gui/audio/peqpage.h"
 #include "src/gui/fonts/fonts.h"
@@ -283,7 +284,7 @@ static void fade_refresh_labels(void) {
 	} else {
 		lv_obj_remove_state(fade_switch, LV_STATE_CHECKED);
 	}
-	settingsrow_toggle_slider_expanded(fade_card, on);
+	settingsrow_toggle_expanded(fade_card, on);
 }
 
 static void fade_toggle_cb(lv_event_t *e) {
@@ -351,7 +352,7 @@ static void soundfield_refresh(void) {
 	} else {
 		lv_obj_remove_state(soundfield_switch, LV_STATE_CHECKED);
 	}
-	settingsrow_toggle_slider_expanded(soundfield_card, on);
+	settingsrow_toggle_expanded(soundfield_card, on);
 }
 
 static void soundfield_toggle_cb(lv_event_t *e) {
@@ -421,7 +422,7 @@ static void crossfeed_refresh(void) {
 	} else {
 		lv_obj_remove_state(crossfeed_switch, LV_STATE_CHECKED);
 	}
-	settingsrow_toggle_slider_expanded(crossfeed_card, on);
+	settingsrow_toggle_expanded(crossfeed_card, on);
 
 	// The two detail cards disappear while crossfeed is off: they are numbers
 	// that affect nothing, and leaving them there to be dragged is worse than
@@ -535,7 +536,7 @@ static void balance_refresh(void) {
 	} else {
 		lv_obj_remove_state(balance_switch, LV_STATE_CHECKED);
 	}
-	settingsrow_toggle_slider_expanded(balance_card, on);
+	settingsrow_toggle_expanded(balance_card, on);
 }
 
 static void balance_toggle_cb(lv_event_t *e) {
@@ -1344,6 +1345,13 @@ static void scan_folders_cb(lv_event_t *e) {
 	libraryscan_open_folders();
 }
 
+// The same check as the pull on the Music page, for whoever looks for it here.
+static void check_now_row_cb(lv_event_t *e) {
+	(void)e;
+	libraryscan_check_now();
+}
+
+static void pull_to_check_cb(lv_event_t *e) { music_set_pull_to_check(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED)); }
 static void album_chain_cb(lv_event_t *e) {
 	device_state_set_album_chaining(lv_obj_has_state(lv_event_get_target(e), LV_STATE_CHECKED));
 }
@@ -1564,6 +1572,12 @@ static void build_scan_page(gui_config_t *cfg) {
 	option_note(container, "musicsettings_scan_lengths_note");
 	// What it reads: once asked before every scan, now a page of its own.
 	settingsrow_add(container, "libraryscan_folders", &scan_folders_value, scan_folders_cb, NULL);
+	settingsrow_action(container, "musicsettings_check_now", check_now_row_cb, NULL);
+	option_note(container, "libraryscan_check_note");
+	lv_obj_t *pull_switch = NULL;
+	settingsrow_toggle(container, "musicsettings_pull_to_check", &pull_switch, pull_to_check_cb);
+	option_note(container, "musicsettings_pull_to_check_note");
+	lv_obj_set_state(pull_switch, LV_STATE_CHECKED, music_pull_to_check());
 
 	settingsrow_toggle(container, "musicsettings_do_not_ignore_articles", &keep_articles_switch, keep_articles_cb);
 	if (!library_skip_articles()) {
@@ -1639,6 +1653,26 @@ static void album_head_cb(lv_event_t *e) {
 static lv_obj_t *nowplaying_at_boot_switch;
 static lv_obj_t *np_ui_pill[2];
 static lv_obj_t *np_bar_pill[2];
+static lv_obj_t *layout_pills;
+static lv_obj_t *layout_standard_pill;
+static lv_obj_t *layout_alternative_pill;
+static lv_obj_t *layout_studio_pill;
+
+static void layout_refresh(void) {
+	if (!layout_standard_pill) {
+		return;
+	}
+	lv_obj_set_hidden(lv_obj_get_parent(layout_pills), !player_sonix_ui());
+	player_layout_t chosen = player_layout_get();
+	settingsrow_pill_active(layout_standard_pill, chosen == PLAYER_LAYOUT_STANDARD);
+	settingsrow_pill_active(layout_alternative_pill, chosen == PLAYER_LAYOUT_ALTERNATIVE);
+	settingsrow_pill_active(layout_studio_pill, chosen == PLAYER_LAYOUT_STUDIO);
+}
+
+static void layout_pick_cb(lv_event_t *e) {
+	player_layout_set((player_layout_t)(intptr_t)lv_event_get_user_data(e));
+	layout_refresh();
+}
 
 static void np_ui_refresh(void) {
 	int ui = player_sonix_ui() ? 1 : 0;
@@ -1646,6 +1680,7 @@ static void np_ui_refresh(void) {
 		settingsrow_pill_active(np_ui_pill[i], i == ui);
 	for (int i = 0; i < 2; i++)
 		settingsrow_pill_active(np_bar_pill[i], sx_mini_mode() == i);
+	layout_refresh();
 }
 
 static void np_ui_cb(lv_event_t *e) {
@@ -1872,6 +1907,14 @@ static void build_nowplaying_page(gui_config_t *cfg) {
 	}
 
 	lv_obj_t *pills = NULL;
+	settingsrow_pills(container, "musicsettings_player_layout", &layout_pills);
+	layout_standard_pill =
+		settingsrow_pill(layout_pills, "musicsettings_layout_standard", PLAYER_LAYOUT_STANDARD, layout_pick_cb);
+	layout_alternative_pill =
+		settingsrow_pill(layout_pills, "musicsettings_layout_alternative", PLAYER_LAYOUT_ALTERNATIVE, layout_pick_cb);
+	layout_studio_pill =
+		settingsrow_pill(layout_pills, "musicsettings_layout_studio", PLAYER_LAYOUT_STUDIO, layout_pick_cb);
+
 	settingsrow_pills(container, "appearance_player_ui", &pills);
 	np_ui_pill[0] = settingsrow_pill(pills, "appearance_player_rage", 0, np_ui_cb);
 	np_ui_pill[1] = settingsrow_pill(pills, "appearance_player_sonix", 1, np_ui_cb);

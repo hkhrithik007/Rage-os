@@ -34,6 +34,7 @@
 #include "src/system/device/sysinfo.h"
 #include "src/system/device/usb.h"
 #include "src/system/gearboy/gearboy.h"
+#include "src/system/audio/waveform.h"
 #include "src/system/listenbrainz/listenbrainz.h"
 #include "src/system/library/audiobookdb.h"
 #include "src/system/library/library.h"
@@ -1539,6 +1540,7 @@ void power_screen_off(void) {
 		return;
 	}
 	g_screen_on = false;
+	waveform_set_screen_on(false);
 	g_screen_off_at = lv_tick_get();
 	// The screen going dark opens a new idle window: the standby countdown
 	// starts here, unless activity keeps pushing it back.
@@ -1641,6 +1643,7 @@ void power_screen_on(void) {
 		return;
 	}
 	g_screen_on = true;
+	waveform_set_screen_on(true);
 
 	// And disarms the automatic-shutdown RTC alarm: there is a user. The
 	// shutdown timer goes back to zero here and stays there until the screen is
@@ -2006,6 +2009,7 @@ void power_init(const power_config_t *cfg, lv_display_t *disp) {
 	g_disp = disp;
 	g_refr_timer = disp ? lv_display_get_refr_timer(disp) : NULL;
 	g_screen_on = true;
+	waveform_set_screen_on(true);
 	if (disp) {
 		lv_display_add_event_cb(disp, refr_request_cb, LV_EVENT_REFR_REQUEST, NULL);
 	}
